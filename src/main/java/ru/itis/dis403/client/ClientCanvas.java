@@ -1,6 +1,5 @@
 package ru.itis.dis403.client;
 
-
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
@@ -14,16 +13,12 @@ public class ClientCanvas extends JPanel implements MouseMotionListener, MouseLi
 
     public ClientCanvas(DrawGuessClient client) {
         this.client = client;
-        setPreferredSize(new Dimension(800, 500));
+        setPreferredSize(new Dimension(700, 500));
         setBackground(Color.WHITE);
+        setBorder(BorderFactory.createLineBorder(Color.GRAY));
 
         addMouseMotionListener(this);
         addMouseListener(this);
-
-        // Панель инструментов
-        JPanel tools = new JPanel();
-        tools.add(new JLabel("Рисование: черный, толщина 3px"));
-        add(tools, BorderLayout.SOUTH);
     }
 
     public void addLine(int x1, int y1, int x2, int y2) {
@@ -43,8 +38,7 @@ public class ClientCanvas extends JPanel implements MouseMotionListener, MouseLi
         g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
                 RenderingHints.VALUE_ANTIALIAS_ON);
 
-        // Сетка (фон)
-        g2d.setColor(new Color(240, 240, 240));
+        g2d.setColor(new Color(250, 250, 250));
         for (int i = 0; i < getWidth(); i += 20) {
             g2d.drawLine(i, 0, i, getHeight());
         }
@@ -52,17 +46,25 @@ public class ClientCanvas extends JPanel implements MouseMotionListener, MouseLi
             g2d.drawLine(0, i, getWidth(), i);
         }
 
-        // Рисуем все линии
         g2d.setColor(Color.BLACK);
         g2d.setStroke(new BasicStroke(3));
         for (Line line : lines) {
             g2d.drawLine(line.x1, line.y1, line.x2, line.y2);
         }
+
+        if (lines.isEmpty()) {
+            g2d.setColor(Color.LIGHT_GRAY);
+            g2d.setFont(new Font("Arial", Font.ITALIC, 16));
+            String instruction = client.isDrawer() ?
+                    "РИСУЙТЕ МЫШКОЙ: нажмите и тяните" :
+                    "СМОТРИТЕ РИСУНОК И УГАДЫВАЙТЕ";
+            g2d.drawString(instruction, getWidth()/2 - 150, getHeight()/2);
+        }
     }
 
     @Override
     public void mouseDragged(MouseEvent e) {
-        if (drawing) {
+        if (drawing && client.isDrawer()) {
             client.sendDrawing(lastX, lastY, e.getX(), e.getY());
             addLine(lastX, lastY, e.getX(), e.getY());
         }
@@ -77,9 +79,11 @@ public class ClientCanvas extends JPanel implements MouseMotionListener, MouseLi
 
     @Override
     public void mousePressed(MouseEvent e) {
-        drawing = true;
-        lastX = e.getX();
-        lastY = e.getY();
+        if (client.isDrawer()) {
+            drawing = true;
+            lastX = e.getX();
+            lastY = e.getY();
+        }
     }
 
     @Override
@@ -87,14 +91,9 @@ public class ClientCanvas extends JPanel implements MouseMotionListener, MouseLi
         drawing = false;
     }
 
-    @Override
-    public void mouseClicked(MouseEvent e) {}
-
-    @Override
-    public void mouseEntered(MouseEvent e) {}
-
-    @Override
-    public void mouseExited(MouseEvent e) {}
+    @Override public void mouseClicked(MouseEvent e) {}
+    @Override public void mouseEntered(MouseEvent e) {}
+    @Override public void mouseExited(MouseEvent e) {}
 
     class Line {
         int x1, y1, x2, y2;
